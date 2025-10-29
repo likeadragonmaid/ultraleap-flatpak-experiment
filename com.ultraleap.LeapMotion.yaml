@@ -1,0 +1,75 @@
+app-id: com.ultraleap.LeapMotion
+runtime: org.freedesktop.Platform
+runtime-version: "24.08"
+sdk: org.freedesktop.Sdk
+command: leapmotion-start
+
+modules:
+  - name: libglu
+    buildsystem: simple
+    build-commands:
+      - ar x libglu1-mesa_9.0.2-1.1+b3_amd64.deb
+      - tar -xJf data.tar.xz -C /app
+    sources:
+      - type: file
+        url: http://ftp.us.debian.org/debian/pool/main/libg/libglu/libglu1-mesa_9.0.2-1.1+b3_amd64.deb
+        sha256: a834280c698c17ddaf5ad69ed699dd47e337f034a97a6a08285025d85743306b
+
+  - name: libusb
+    buildsystem: autotools
+    config-opts:
+      - --disable-dependency-tracking
+      - --prefix=/app
+    sources:
+      - type: archive
+        url: "https://github.com/libusb/libusb/releases/download/v1.0.29/libusb-1.0.29.tar.bz2"
+        sha256: 5977fc950f8d1395ccea9bd48c06b3f808fd3c2c961b44b0c2e6e29fc3a70a85
+
+  - name: leap-motion-binaries
+    buildsystem: simple
+    build-commands:
+      - ar x Leap-2.3.1+31549-x64.deb
+      - tar -xJf data.tar.xz -C /app
+      - mkdir -p /app/bin
+    sources:
+      - type: file
+        path: Leap-2.3.1+31549-x64.deb
+        sha256: e02ddf3c56fd0925b2de0d81ad645d203c8f8f59514e02551ed13070e6a5a0a9
+
+  - name: leapmotion-start
+    buildsystem: simple
+    build-commands:
+      - |
+        cat > /app/bin/leapmotion-start << 'EOF'
+        #!/bin/sh
+        export LD_LIBRARY_PATH=/app/lib:/app/lib/Leap:/app/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH
+        export QT_PLUGIN_PATH=/app/lib/Qt5/plugins:$QT_PLUGIN_PATH
+        export QT_QPA_PLATFORM_PLUGIN_PATH=/app/lib/Qt5/plugins/platforms
+        export PATH=/app/bin:$PATH:/app/usr/bin:/app/usr/sbin
+
+        /app/usr/sbin/leapd &
+
+        exec /app/usr/bin/Visualizer "$@"
+        EOF
+      - chmod +x /app/bin/leapmotion-start
+    sources: []
+
+finish-args:
+  - --extension=org.freedesktop.Platform.GL.default=default
+  - --extension=org.freedesktop.Platform.GLU=default
+  - --env=LD_LIBRARY_PATH=/app/lib:/app/lib/Leap:/usr/lib
+  - --env=QT_PLUGIN_PATH=/app/lib/Qt5/plugins
+  - --env=QT_QPA_PLATFORM_PLUGIN_PATH=/app/lib/Qt5/plugins/platforms
+  - --share=ipc
+  - --socket=session-bus
+  - --socket=system-bus
+  - --socket=x11
+  - --socket=wayland
+  - --device=usb
+  - --device=dri
+  - --allow=per-app-dev-shm
+  - --filesystem=home
+
+runtime-extensions:
+  - org.freedesktop.Platform.GL.default
+  - org.freedesktop.Platform.GLU
